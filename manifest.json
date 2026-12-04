@@ -1,0 +1,17 @@
+{
+  "name": "고시ONE",
+  "short_name": "고시원",
+  "description": "고시원 관리 및 안내 앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F8F8F6",
+  "theme_color": "#1B2A4A",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
