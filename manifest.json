@@ -1,6 +1,6 @@
 {
   "name": "고시ONE",
-  "short_name": "고시원",
+  "short_name": "내손안의 고시원",
   "description": "고시원 관리 및 안내 앱",
   "start_url": "./",
   "display": "standalone",
