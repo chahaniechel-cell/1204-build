@@ -425,8 +425,20 @@
     .ca-cozy-stage.theme-rain {
       background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 56%, #64748b 57%, #78889b 75%, #334155 100%);
     }
-    .ca-cozy-stage.theme-attic {
-      background: linear-gradient(180deg, #fdf2f8 0%, #fce7f3 56%, #9d174d 57%, #831843 78%, #500724 100%);
+    .ca-cozy-theme-art {
+      position: absolute; top: 0; left: 0; right: 0; height: 56%; z-index: 2;
+      pointer-events: none; overflow: hidden; display: none;
+    }
+    .ca-cozy-theme-art.show { display: block; }
+    @keyframes cozyRainFall {
+      0% { transform: translate3d(0, -18px, 0); opacity: 0; }
+      20% { opacity: 0.78; }
+      100% { transform: translate3d(-12px, 240px, 0); opacity: 0.15; }
+    }
+    .ca-rain-streak {
+      position: absolute; top: -20px; width: 1.6px; height: 26px;
+      background: linear-gradient(180deg, rgba(255,255,255,0), rgba(224,242,254,0.85));
+      border-radius: 999px; animation: cozyRainFall 1.05s linear infinite;
     }
     .ca-cozy-hud-top {
       position: absolute; top: 8px; left: 10px; right: 10px; z-index: 2;
@@ -502,6 +514,7 @@
       z-index: 4; pointer-events: none; touch-action: none;
     }
     .ca-graph-draw-canvas.active { pointer-events: auto; cursor: crosshair; }
+    .ca-graph-draw-canvas.erase { pointer-events: auto; cursor: pointer; }
     .ca-graph-float-ruler {
       display: none; position: absolute; z-index: 8; cursor: grab; user-select: none; touch-action: none;
       transform-origin: center center;
@@ -1032,6 +1045,10 @@
         <div class="ca-ogongwan-top-bar">
           <button type="button" class="ca-ogongwan-cal-toggle" id="ca-ogongwan-cal-toggle" onclick="GosiApp.toggleOgongwanCal()">📅 달력</button>
           <button type="button" class="ca-ogongwan-stamp-btn" id="ca-ogongwan-btn" onclick="GosiApp.doOgongwan()" title="오공완인증 도장 찍기">오공완<br/>인증</button>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+            <button type="button" class="ca-room-ico-btn" style="background:#fef9c3;border-color:#facc15;color:#713f12;font-weight:900;" onclick="GosiApp.saveOgongwanNote()">💾 필기 저장</button>
+            <button type="button" class="ca-room-ico-btn" onclick="GosiApp.toggleRoomDrawer('file')">📎 파일</button>
+          </div>
         </div>
 
         <div id="ca-ogongwan-cal-card" class="ca-ogongwan-cal-card" style="display:none;">
@@ -1039,25 +1056,23 @@
             <button type="button" class="ca-mini-act-btn" onclick="GosiApp.changeOgongwanMonth(-1)">◀ 이전달</button>
             <div style="text-align:center;">
               <div id="ca-ogongwan-cal-title" style="font-size:14px;font-weight:900;color:#0b132b;">📅 오공완인증 달력</div>
-              <div id="ca-ogongwan-cal-sub" style="font-size:11px;font-weight:700;color:#64748b;">오공완인증 도장을 누르면 날짜 칸에 '오공완'이 한 칸씩 찍힙니다</div>
             </div>
             <button type="button" class="ca-mini-act-btn" onclick="GosiApp.changeOgongwanMonth(1)">다음달 ▶</button>
           </div>
           <div class="ca-cal-weekdays">
             <span style="color:#ef4444;">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span style="color:#2563eb;">토</span>
           </div>
-          <div id="ca-ogongwan-cal-grid" class="ca-cal-grid" style="margin-bottom:0;"></div>
+          <div id="ca-ogongwan-cal-grid" class="ca-cal-grid" style="margin-bottom:8px;"></div>
+          <div id="ca-ogongwan-cal-sub" style="font-size:11px;font-weight:700;color:#64748b;text-align:center;">오공완인증 도장을 누르면 날짜 칸에 '오공완'이 한 칸씩 찍힙니다</div>
         </div>
 
         <div id="ca-graph-sheet" class="ca-graph-sheet" style="margin-bottom:14px;">
-          <div class="ca-graph-head">
-            <span style="font-size:13px;font-weight:900;color:#0b132b;">📝 오공완 모눈종이 연습장</span>
-            <div class="ca-graph-tools">
+          <div class="ca-graph-head" style="justify-content:flex-start;">
+            <div class="ca-graph-tools" style="width:100%;justify-content:flex-start;">
               <button type="button" id="ca-btn-triangle" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('triangle')" title="삼각자 꺼내기/숨기기">📐 삼각자</button>
               <button type="button" id="ca-btn-scale" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('scale')" title="스케일자 꺼내기/숨기기">📏 스케일자</button>
               <button type="button" id="ca-btn-draw" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphDraw()" title="줄 긋기 모드">✏️ 줄긋기</button>
-              <button type="button" class="ca-room-ico-btn" onclick="GosiApp.clearGraphLines()" title="그린 선 지우기">🧹 지우기</button>
-              <button type="button" class="ca-room-ico-btn" style="background:#fef9c3;border-color:#facc15;" onclick="GosiApp.saveOgongwanNote()">💾 필기 저장</button>
+              <button type="button" id="ca-btn-erase" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphErase()" title="선 선택해서 하나씩 지우기">🧹 지우기</button>
             </div>
           </div>
 
@@ -1089,6 +1104,7 @@
 
           <textarea id="ca-ogongwan-pad" class="ca-graph-textarea" placeholder="오늘 공부한 공식, 도형, 핵심 요약을 모눈종이 연습장에 자유롭게 필기해 보세요..."></textarea>
         </div>
+
       </div>
 
       <div id="ca-myroom-page-2" style="display:none;">
@@ -1100,7 +1116,7 @@
           <textarea id="ca-notebook-pad" class="ca-notebook-textarea" placeholder="줄 있는 연습장에 오늘 공부할 핵심 요약과 암기 노트를 자유롭게 필기해 보세요..."></textarea>
           <div class="ca-cute-postit">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <span style="font-size:12px;font-weight:900;color:#854d0e;">🐥 귀여운 포스트잇 메모 (<span id="ca-postit-day-tag">오늘</span>)</span>
+              <span style="font-size:12px;font-weight:900;color:#854d0e;">🐥 포스트잇 메모 (<span id="ca-postit-day-tag">오늘</span>)</span>
               <button type="button" style="border:none;background:#facc15;color:#422006;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;cursor:pointer;" onclick="GosiApp.savePostit()">붙이기</button>
             </div>
             <input type="text" id="ca-postit-note" style="width:100%;border:none;background:transparent;font-size:13px;font-weight:700;color:#713f12;outline:none;" placeholder="포스트잇 한 줄 목표를 적어 붙여두세요!" />
@@ -1120,11 +1136,11 @@
             <button type="button" class="ca-room-ico-btn" onclick="GosiApp.setCozyTheme('wood')">🪵 따뜻한 원목</button>
             <button type="button" class="ca-room-ico-btn" onclick="GosiApp.setCozyTheme('night')">🌙 새벽 감성</button>
             <button type="button" class="ca-room-ico-btn" onclick="GosiApp.setCozyTheme('rain')">🌧️ 비 오는 창가</button>
-            <button type="button" class="ca-room-ico-btn" onclick="GosiApp.setCozyTheme('attic')">🕯️ 포근한 다락방</button>
           </div>
 
           <div id="ca-cozy-stage" class="ca-cozy-stage theme-wood">
             <div id="ca-cozy-wall" class="ca-cozy-wall-layer"></div>
+            <div id="ca-cozy-theme-art" class="ca-cozy-theme-art"></div>
             <div class="ca-cozy-hud-top">
               <span id="ca-cozy-theme-label">🪵 따뜻한 원목 서재</span>
               <span id="ca-cozy-ogongwan-badge">🔥 누적 오공완 0일</span>
@@ -7271,9 +7287,8 @@
       ];
       const COZY_THEME_META = {
         wood: { cls: 'theme-wood', label: '🪵 따뜻한 원목 서재' },
-        night: { cls: 'theme-night', label: '🌙 새벽 감성 스탠드 서재' },
-        rain: { cls: 'theme-rain', label: '🌧️ 비 오는 창가 서재' },
-        attic: { cls: 'theme-attic', label: '🕯️ 포근한 다락방 서재' }
+        night: { cls: 'theme-night', label: '🌕 새벽 감성 보름달 서재' },
+        rain: { cls: 'theme-rain', label: '🌧️ 비 오는 창가 서재' }
       };
 
       function getDefaultCozyItems() {
@@ -7360,10 +7375,76 @@
           stage.className = `ca-cozy-stage ${meta.cls}`;
         }
         const wall = $('ca-cozy-wall');
+        const themeArt = $('ca-cozy-theme-art');
         if (wall) {
           const wpObj = COZY_WALLPAPERS.find(w => w.id === decor.wallpaper) || COZY_WALLPAPERS[0];
           wall.className = 'ca-cozy-wall-layer';
           wall.style.background = wpObj.css || '';
+          wall.style.opacity = (decor.theme === 'night' || decor.theme === 'rain') ? '0.18' : '1';
+        }
+        if (themeArt) {
+          if (decor.theme === 'night') {
+            themeArt.className = 'ca-cozy-theme-art show';
+            themeArt.innerHTML = `
+              <svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+                <defs>
+                  <linearGradient id="nightSkyG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#050b1f"/><stop offset="65%" stop-color="#111c3d"/><stop offset="100%" stop-color="#1e293b"/>
+                  </linearGradient>
+                </defs>
+                <rect width="360" height="240" fill="url(#nightSkyG)"/>
+                <circle cx="42" cy="46" r="1.1" fill="#fff" opacity="0.85"/><circle cx="96" cy="78" r="0.9" fill="#e2e8f0" opacity="0.75"/>
+                <circle cx="148" cy="36" r="1.2" fill="#f8fafc" opacity="0.9"/><circle cx="204" cy="54" r="0.9" fill="#fff" opacity="0.75"/>
+                <circle cx="318" cy="44" r="1.1" fill="#fff" opacity="0.85"/><circle cx="62" cy="128" r="1.0" fill="#cbd5e1" opacity="0.65"/>
+                <circle cx="312" cy="134" r="1.0" fill="#e2e8f0" opacity="0.7"/><circle cx="136" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
+              </svg>
+              <img src="https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001515/GSFC_20171208_Archive_e001515~orig.jpg?w=560&h=560&fit=clip&crop=faces%2Cfocalpoint" alt="실제 보름달" style="position:absolute;top:46px;right:24%;width:30px;height:30px;border-radius:50%;object-fit:cover;mix-blend-mode:screen;filter:sepia(0.85) saturate(2.2) hue-rotate(-6deg) brightness(1.06);box-shadow:0 0 18px 4px rgba(253,224,71,0.45);pointer-events:none;" />`;
+          } else if (decor.theme === 'rain') {
+            themeArt.className = 'ca-cozy-theme-art show';
+            const drops = Array.from({ length: 24 }, (_, idx) => {
+              const left = (idx * 4.2 + (idx % 3) * 1.4).toFixed(1);
+              const delay = ((idx % 7) * 0.16).toFixed(2);
+              const dur = (0.85 + (idx % 5) * 0.14).toFixed(2);
+              return `<span class="ca-rain-streak" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
+            }).join('');
+            themeArt.innerHTML = `
+              <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+                <defs>
+                  <linearGradient id="rainSkyG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#64748b"/>
+                  </linearGradient>
+                  <linearGradient id="rainGlassG" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="rgba(186,230,253,0.18)"/><stop offset="100%" stop-color="rgba(148,163,184,0.08)"/>
+                  </linearGradient>
+                </defs>
+                <rect width="600" height="260" fill="url(#rainSkyG)"/>
+                <ellipse cx="140" cy="48" rx="110" ry="34" fill="#1e293b" opacity="0.55"/>
+                <ellipse cx="320" cy="36" rx="140" ry="38" fill="#1e293b" opacity="0.48"/>
+                <ellipse cx="490" cy="54" rx="120" ry="32" fill="#1e293b" opacity="0.52"/>
+                <rect x="0" y="190" width="600" height="70" fill="#1e293b" opacity="0.45"/>
+                <rect x="65" y="210" width="44" height="50" fill="#0f172a" opacity="0.45"/><rect x="128" y="196" width="52" height="64" fill="#0f172a" opacity="0.5"/>
+                <rect x="410" y="200" width="58" height="60" fill="#0f172a" opacity="0.48"/><rect x="488" y="214" width="46" height="46" fill="#0f172a" opacity="0.42"/>
+                <circle cx="86" cy="228" r="3" fill="#fde68a" opacity="0.5"/><circle cx="152" cy="222" r="3" fill="#fde68a" opacity="0.45"/>
+                <circle cx="436" cy="226" r="3" fill="#bae6fd" opacity="0.45"/>
+                <rect width="600" height="260" fill="url(#rainGlassG)"/>
+                <g stroke="rgba(224,242,254,0.45)" stroke-width="1.3" stroke-linecap="round">
+                  <line x1="70" y1="20" x2="60" y2="54"/><line x1="150" y1="44" x2="138" y2="86"/>
+                  <line x1="230" y1="16" x2="220" y2="52"/><line x1="310" y1="68" x2="298" y2="108"/>
+                  <line x1="390" y1="26" x2="378" y2="66"/><line x1="470" y1="54" x2="458" y2="96"/>
+                  <line x1="540" y1="18" x2="530" y2="58"/><line x1="110" y1="126" x2="98" y2="170"/>
+                  <line x1="270" y1="138" x2="258" y2="178"/><line x1="430" y1="124" x2="418" y2="168"/>
+                </g>
+                <g fill="rgba(224,242,254,0.52)">
+                  <circle cx="95" cy="92" r="2.2"/><circle cx="188" cy="144" r="2.8"/><circle cx="282" cy="84" r="2.0"/>
+                  <circle cx="364" cy="158" r="2.6"/><circle cx="496" cy="118" r="2.4"/><circle cx="542" cy="182" r="2.1"/>
+                </g>
+              </svg>
+              ${drops}
+            `;
+          } else {
+            themeArt.className = 'ca-cozy-theme-art';
+            themeArt.innerHTML = '';
+          }
         }
         const wpList = $('ca-cozy-wp-list');
         if (wpList) {
@@ -7579,7 +7660,11 @@
           $('ca-ogongwan-cal-title').textContent = `📅 ${y}년 ${m + 1}월 오공완인증 달력`;
         }
         if ($('ca-ogongwan-cal-sub')) {
-          $('ca-ogongwan-cal-sub').textContent = `이번 달 ${monthStampCount}/${daysInMonth}칸 완료 · 총 누적 ${list.length}일`;
+          const ymKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const rewarded = !!(load('ogongwan_month_reward_v1', {})[ymKey]);
+          $('ca-ogongwan-cal-sub').textContent = monthStampCount >= daysInMonth
+            ? `🎉 이번 달 ${monthStampCount}/${daysInMonth}칸 100% 완주! (${rewarded ? '+2코인 지급 완료' : '완주 달성'} · 누적 ${list.length}일)`
+            : `이번 달 ${monthStampCount}/${daysInMonth}칸 완료 · 빈칸 없이 채우면 +2코인 (누적 ${list.length}일)`;
         }
       }
 
@@ -7656,9 +7741,31 @@
         list.unshift(targetYmd);
         save('ogongwan_list', list);
         st.ogSelectedDay = targetDay;
+
+        // 한 달 전체 빈칸 없이 채움 여부 확인 -> 최초 완주 시 코인 +2 지급
+        const updatedSet = new Set(list);
+        let filledCount = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          if (updatedSet.has(formatYmd(y, m, d))) filledCount++;
+        }
+        const ymKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+        const rewardedMap = load('ogongwan_month_reward_v1', {});
+        let monthCompletedRewarded = false;
+        if (filledCount === daysInMonth && !rewardedMap[ymKey]) {
+          rewardedMap[ymKey] = true;
+          save('ogongwan_month_reward_v1', rewardedMap);
+          st.coins += 2;
+          updateCoins();
+          monthCompletedRewarded = true;
+        }
+
         syncOgongwanUI();
         renderCozyRoom();
-        showToast(`🔥 ${m + 1}월 ${targetDay}일 칸에 '오공완' 도장이 찍혔습니다!`);
+        if (monthCompletedRewarded) {
+          showToast(`🎉 ${y}년 ${m + 1}월 한 달 오공완 달력을 모두 채워 +2코인이 지급되었습니다!`);
+        } else {
+          showToast(`🔥 ${m + 1}월 ${targetDay}일 칸에 '오공완' 도장이 찍혔습니다! (${filledCount}/${daysInMonth})`);
+        }
       }
 
       function stepMyRoomPage(delta) {
@@ -7700,6 +7807,8 @@
         scale: { show: false, x: 40, y: 240, deg: 0, w: 250, h: 46 },
         triangle: { show: false, x: 80, y: 180, deg: 0, w: 164, h: 164 },
         drawOn: false,
+        eraseOn: false,
+        hoverLineIdx: -1,
         lines: [],
         initialized: false
       };
@@ -7723,19 +7832,19 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const drawSeg = (seg, isPreview) => {
+        const drawSeg = (seg, isPreview, isEraseHover) => {
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(seg.x1, seg.y1);
           ctx.lineTo(seg.x2, seg.y2);
-          ctx.strokeStyle = isPreview ? 'rgba(37, 99, 235, 0.65)' : '#1d4ed8';
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = isEraseHover ? '#ef4444' : (isPreview ? 'rgba(37, 99, 235, 0.65)' : '#1d4ed8');
+          ctx.lineWidth = isEraseHover ? 4 : 2.4;
           ctx.lineCap = 'round';
           if (isPreview) ctx.setLineDash([5, 4]);
           ctx.stroke();
           ctx.restore();
         };
-        graphToolState.lines.forEach(s => drawSeg(s, false));
+        graphToolState.lines.forEach((s, idx) => drawSeg(s, false, graphToolState.eraseOn && idx === graphToolState.hoverLineIdx));
         if (previewLine) drawSeg(previewLine, true);
       }
 
@@ -7862,7 +7971,44 @@
           };
         };
 
+        const findNearestLineIndex = (pt) => {
+          let bestIdx = -1;
+          let bestDist = 16;
+          graphToolState.lines.forEach((seg, idx) => {
+            const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+            const len2 = dx * dx + dy * dy;
+            let dist = Infinity;
+            if (!len2) {
+              dist = Math.hypot(pt.x - seg.x1, pt.y - seg.y1);
+            } else {
+              const t = Math.max(0, Math.min(1, ((pt.x - seg.x1) * dx + (pt.y - seg.y1) * dy) / len2));
+              dist = Math.hypot(pt.x - (seg.x1 + t * dx), pt.y - (seg.y1 + t * dy));
+            }
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = idx;
+            }
+          });
+          return bestIdx;
+        };
+
         const startDraw = (ev) => {
+          if (graphToolState.eraseOn) {
+            ev.preventDefault();
+            syncGraphCanvasSize();
+            const pt = getCanvasPt(ev);
+            const hitIdx = findNearestLineIndex(pt);
+            if (hitIdx >= 0) {
+              graphToolState.lines.splice(hitIdx, 1);
+              graphToolState.hoverLineIdx = -1;
+              redrawGraphLines();
+              save('ogongwan_canvas_lines_v1', graphToolState.lines);
+              showToast('선택한 선 1개를 지웠습니다.');
+            } else {
+              showToast('지울 선 위를 정확히 눌러주세요.');
+            }
+            return;
+          }
           if (!graphToolState.drawOn) return;
           ev.preventDefault();
           syncGraphCanvasSize();
@@ -7876,6 +8022,15 @@
         };
 
         const moveDraw = (ev) => {
+          if (graphToolState.eraseOn && !drawing) {
+            const pt = getCanvasPt(ev);
+            const hitIdx = findNearestLineIndex(pt);
+            if (hitIdx !== graphToolState.hoverLineIdx) {
+              graphToolState.hoverLineIdx = hitIdx;
+              redrawGraphLines();
+            }
+            return;
+          }
           if (!drawing) return;
           ev.preventDefault();
           const raw = getCanvasPt(ev);
@@ -7911,21 +8066,215 @@
         window.addEventListener('touchend', endDraw);
       }
 
+      function buildGraphCompositeDataUrl() {
+        const text = $('ca-ogongwan-pad')?.value || '';
+        const srcCanvas = $('ca-graph-draw-canvas');
+        const w = Math.max(360, srcCanvas?.width || 360);
+        const h = Math.max(480, srcCanvas?.height || 540);
+        const out = document.createElement('canvas');
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext('2d');
+        if (!ctx) return '';
+        ctx.fillStyle = '#fcfdff';
+        ctx.fillRect(0, 0, w, h);
+        // 모눈 점선 격자 그리기
+        ctx.save();
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        for (let x = 20; x < w; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 20; y < h; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.34)';
+        ctx.setLineDash([3, 3]);
+        for (let x = 100; x < w; x += 100) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 100; y < h; y += 100) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        ctx.restore();
+        // 필기 텍스트 그리기
+        if (text) {
+          ctx.save();
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '14px sans-serif';
+          const lines = text.split(/\r?\n/);
+          let y = 26;
+          lines.forEach(line => {
+            const chunks = line.match(/.{1,24}/g) || [''];
+            chunks.forEach(ch => {
+              if (y < h - 16) ctx.fillText(ch, 14, y);
+              y += 22;
+            });
+          });
+          ctx.restore();
+        }
+        // 자로 그린 선 합치기
+        if (srcCanvas) {
+          try { ctx.drawImage(srcCanvas, 0, 0, w, h); } catch (e) {}
+        }
+        return out.toDataURL('image/png');
+      }
+
+      function saveStudyFileRecord(record) {
+        const list = load('saved_study_files_v1', []);
+        const arr = Array.isArray(list) ? list : [];
+        arr.unshift(record);
+        save('saved_study_files_v1', arr.slice(0, 30));
+      }
+
+      function triggerDownloadUrl(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function exportGraphNoteTo(target) {
+        const val = $('ca-ogongwan-pad')?.value || '';
+        const lines = Array.isArray(graphToolState.lines) ? graphToolState.lines.slice() : [];
+        const now = new Date();
+        const pad2 = n => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+        const labelStamp = `${now.getMonth() + 1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+        const dataUrl = buildGraphCompositeDataUrl();
+
+        if (target === 'image') {
+          const fname = `모눈종이_필기_${stamp}.png`;
+          if (dataUrl) triggerDownloadUrl(dataUrl, fname);
+          saveStudyFileRecord({
+            id: 'fn_' + Date.now(),
+            name: fname,
+            kind: 'graph_note',
+            text: val,
+            lines,
+            dataUrl,
+            savedAt: labelStamp
+          });
+          if ($('ca-room-drawer')) $('ca-room-drawer').style.display = 'none';
+          st.roomDrawer = '';
+          showToast('모눈종이 필기 이미지(PNG)가 저장되었고 파일창에도 보관되었습니다.');
+        } else if (target === 'kakao') {
+          const shareText = `[내손안의 고시원 모눈종이 필기 (${labelStamp})]\n${val || '(모눈종이 도형/선 필기)'}`;
+          if (navigator.share && dataUrl) {
+            fetch(dataUrl)
+              .then(r => r.blob())
+              .then(blob => {
+                const file = new File([blob], `모눈종이_필기_${stamp}.png`, { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                  return navigator.share({ title: '내손안의 고시원 필기', text: shareText, files: [file] });
+                }
+                return navigator.share({ title: '내손안의 고시원 필기', text: shareText });
+              })
+              .catch(() => {
+                if (navigator.clipboard) navigator.clipboard.writeText(shareText).catch(() => {});
+                if (dataUrl) triggerDownloadUrl(dataUrl, `모눈종이_필기_${stamp}.png`);
+              });
+          } else {
+            if (navigator.clipboard) navigator.clipboard.writeText(shareText).catch(() => {});
+            if (dataUrl) triggerDownloadUrl(dataUrl, `모눈종이_필기_${stamp}.png`);
+            showToast('카카오톡 등에 바로 보낼 수 있도록 필기 이미지 다운로드 및 내용 복사가 완료되었습니다!');
+          }
+          if ($('ca-room-drawer')) $('ca-room-drawer').style.display = 'none';
+          st.roomDrawer = '';
+        } else if (target === 'roomfile') {
+          const fname = `모눈종이_필기_${labelStamp}`;
+          saveStudyFileRecord({
+            id: 'fn_' + Date.now(),
+            name: fname,
+            kind: 'graph_note',
+            text: val,
+            lines,
+            dataUrl,
+            savedAt: labelStamp
+          });
+          if ($('ca-room-drawer')) $('ca-room-drawer').style.display = 'none';
+          st.roomDrawer = '';
+          showToast('내 공부방 📎 파일창에 저장되었습니다! (📎 파일에서 언제든 불러오기 가능)');
+        } else if (target === 'txt') {
+          const fname = `모눈종이_필기_${stamp}.txt`;
+          const blob = new Blob([val || '(빈 필기)'], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          triggerDownloadUrl(url, fname);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          saveStudyFileRecord({
+            id: 'fn_' + Date.now(),
+            name: fname,
+            kind: 'text_note',
+            text: val,
+            lines: [],
+            dataUrl: '',
+            savedAt: labelStamp
+          });
+          if ($('ca-room-drawer')) $('ca-room-drawer').style.display = 'none';
+          st.roomDrawer = '';
+          showToast('텍스트 파일(.txt)로 저장되었고 파일창에도 보관되었습니다.');
+        }
+      }
+
       function saveOgongwanNote() {
         const val = $('ca-ogongwan-pad')?.value || '';
         save('ogongwan_note', val);
         save('ogongwan_canvas_lines_v1', graphToolState.lines || []);
-        showToast('오공완 모눈종이 필기와 선 그리기가 저장되었습니다!');
+        const targets = [
+          { id: 'image', icon: '🖼️', title: '이미지로저장', desc: '모눈종이·필기·선을 PNG 그림 파일로 저장' },
+          { id: 'kakao', icon: '💬', title: '카카오톡 / 공유', desc: '카카오톡·메신저로 필기 이미지와 내용 공유' },
+          { id: 'roomfile', icon: '📎', title: '파일창에 저장', desc: '내 공부방 파일창에 보관해 언제든 불러오기' },
+          { id: 'txt', icon: '📄', title: '텍스트(.txt) 저장', desc: '필기한 글 내용을 텍스트 파일로 내보내기' }
+        ];
+        const bodyHtml = `
+          <div style="font-size:12px;color:#64748b;margin-bottom:10px;">기본 연습장 저장이 완료되었습니다. 아래에서 내보내거나 저장할 경로를 선택하세요.</div>
+          ${targets.map(t => `
+            <div onclick="GosiApp.exportGraphNoteTo('${t.id}');GosiApp.closeModal();" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;margin-bottom:8px;cursor:pointer;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:900;color:#0f172a;">${t.icon} ${t.title}</div>
+                <div style="font-size:11px;color:#64748b;">${t.desc}</div>
+              </div>
+              <button type="button" class="ca-mini-act-btn" style="flex-shrink:0;" onclick="event.stopPropagation();GosiApp.exportGraphNoteTo('${t.id}');GosiApp.closeModal();">선택 ▶</button>
+            </div>
+          `).join('')}
+        `;
+        showModal('💾 필기 저장 창 (저장 경로 선택)', bodyHtml, [
+          { label: '닫기', cls: 'ca-btn ca-btn-outline', onClick: closeModal }
+        ]);
       }
 
       function toggleGraphDraw(forceState) {
         initGraphInteractiveTools();
         syncGraphCanvasSize();
         graphToolState.drawOn = typeof forceState === 'boolean' ? forceState : !graphToolState.drawOn;
+        if (graphToolState.drawOn && graphToolState.eraseOn) {
+          graphToolState.eraseOn = false;
+          graphToolState.hoverLineIdx = -1;
+          if ($('ca-btn-erase')) $('ca-btn-erase').classList.remove('active');
+        }
         const canvas = $('ca-graph-draw-canvas');
         const btn = $('ca-btn-draw');
-        if (canvas) canvas.classList.toggle('active', graphToolState.drawOn);
+        if (canvas) {
+          canvas.classList.toggle('active', graphToolState.drawOn);
+          canvas.classList.toggle('erase', graphToolState.eraseOn);
+        }
         if (btn) btn.classList.toggle('active', graphToolState.drawOn);
+        redrawGraphLines();
+      }
+
+      function toggleGraphErase(forceState) {
+        initGraphInteractiveTools();
+        syncGraphCanvasSize();
+        graphToolState.eraseOn = typeof forceState === 'boolean' ? forceState : !graphToolState.eraseOn;
+        graphToolState.hoverLineIdx = -1;
+        if (graphToolState.eraseOn && graphToolState.drawOn) {
+          graphToolState.drawOn = false;
+          if ($('ca-btn-draw')) $('ca-btn-draw').classList.remove('active');
+        }
+        const canvas = $('ca-graph-draw-canvas');
+        const btn = $('ca-btn-erase');
+        if (canvas) {
+          canvas.classList.toggle('active', graphToolState.drawOn);
+          canvas.classList.toggle('erase', graphToolState.eraseOn);
+        }
+        if (btn) btn.classList.toggle('active', graphToolState.eraseOn);
+        redrawGraphLines();
+        if (graphToolState.eraseOn) showToast('지울 선을 클릭(터치)하면 하나씩 지워집니다.');
       }
 
       function clearGraphLines() {
@@ -8041,13 +8390,84 @@
             <button type="button" class="ca-btn ca-btn-primary" style="padding:9px;font-size:12px;" onclick="GosiApp.openWrongReview()">오답 복습하러 가기 ▶</button>
           `;
         } else if (kind === 'file') {
-          const files = load('files', []);
+          const legacyFiles = load('files', []);
+          const savedList = load('saved_study_files_v1', []);
+          const items = Array.isArray(savedList) ? savedList : [];
           box.innerHTML = `
-            <div style="font-size:13px;font-weight:800;margin-bottom:6px;">📎 개인 학습 첨부파일</div>
-            <input type="file" class="ca-light-inp" style="margin-bottom:8px;" onchange="GosiApp.saveFile(event)" />
-            ${files.map(n => `<div style="font-size:12px;padding:4px 0;">📎 ${esc(n)}</div>`).join('')}
+            <div style="font-size:13px;font-weight:900;margin-bottom:6px;">📎 개인 학습 파일창 (불러오기 · 내보내기)</div>
+            <div style="font-size:11.5px;color:#64748b;margin-bottom:8px;">내 기기 파일을 첨부하거나 모눈종이방에서 저장한 필기·도형 파일을 불러와 이어서 편집할 수 있습니다.</div>
+            <input type="file" class="ca-light-inp" style="margin-bottom:10px;" onchange="GosiApp.saveFile(event)" />
+            ${items.length ? items.map(it => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;margin-bottom:6px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.kind === 'graph_note' ? '📝' : (it.kind === 'image' ? '🖼️' : '📄')} ${esc(it.name)}</div>
+                  <div style="font-size:10.5px;color:#64748b;">${esc(it.savedAt || '')}${it.lines && it.lines.length ? ` · 선 ${it.lines.length}개` : ''}</div>
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="ca-mini-act-btn" onclick="GosiApp.loadSavedFileToRoom('${esc(it.id)}')">📂 불러오기</button>
+                  <button type="button" class="ca-mini-act-btn" style="color:#dc2626;" onclick="GosiApp.deleteSavedFile('${esc(it.id)}')">✕</button>
+                </div>
+              </div>
+            `).join('') : '<div style="font-size:12px;color:#94a3b8;padding:4px 0;">아직 저장된 파일이 없습니다.</div>'}
+            ${Array.isArray(legacyFiles) && legacyFiles.length ? legacyFiles.map(n => `<div style="font-size:11.5px;color:#64748b;padding:3px 0;">📎 ${esc(n)}</div>`).join('') : ''}
+          `;
+        } else if (kind === 'save_note') {
+          const targets = [
+            { id: 'image', icon: '🖼️', title: '이미지로저장', desc: '모눈종이·필기·선을 PNG 그림 파일로 저장' },
+            { id: 'kakao', icon: '💬', title: '카카오톡 / 공유', desc: '카카오톡·메신저로 필기 이미지와 내용 공유' },
+            { id: 'roomfile', icon: '📎', title: '파일창에 저장', desc: '내 공부방 파일창에 보관해 언제든 불러오기' },
+            { id: 'txt', icon: '📄', title: '텍스트(.txt) 저장', desc: '필기한 글 내용을 텍스트 파일로 내보내기' }
+          ];
+          box.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <div style="font-size:13px;font-weight:900;">💾 필기 저장 창 (저장 경로 선택)</div>
+              <button type="button" class="ca-mini-act-btn" onclick="GosiApp.toggleRoomDrawer('save_note')">✕</button>
+            </div>
+            <div style="font-size:11.5px;color:#64748b;margin-bottom:8px;">기본 연습장 저장이 완료되었습니다. 아래 항목 중 원하는 저장 방식을 선택하세요.</div>
+            ${targets.map(t => `
+              <div onclick="GosiApp.exportGraphNoteTo('${t.id}')" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;margin-bottom:6px;cursor:pointer;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:12.5px;font-weight:900;color:#0f172a;">${t.icon} ${t.title}</div>
+                  <div style="font-size:11px;color:#64748b;">${t.desc}</div>
+                </div>
+                <button type="button" class="ca-mini-act-btn" style="flex-shrink:0;" onclick="event.stopPropagation();GosiApp.exportGraphNoteTo('${t.id}')">선택 ▶</button>
+              </div>
+            `).join('')}
           `;
         }
+      }
+
+      function loadSavedFileToRoom(id) {
+        const savedList = load('saved_study_files_v1', []);
+        const item = (Array.isArray(savedList) ? savedList : []).find(x => x.id === id);
+        if (!item) { showToast('파일 데이터를 찾을 수 없습니다.'); return; }
+        if (item.kind === 'graph_note' || item.kind === 'text_note') {
+          if ($('ca-ogongwan-pad')) $('ca-ogongwan-pad').value = item.text || '';
+          save('ogongwan_note', item.text || '');
+          if (Array.isArray(item.lines)) {
+            graphToolState.lines = item.lines.slice();
+            save('ogongwan_canvas_lines_v1', graphToolState.lines);
+          }
+          setMyRoomPage(1);
+          setTimeout(() => { initGraphInteractiveTools(); syncGraphCanvasSize(); redrawGraphLines(); }, 60);
+          if ($('ca-room-drawer')) $('ca-room-drawer').style.display = 'none';
+          st.roomDrawer = '';
+          showToast(`[${item.name}] 필기를 모눈종이방에 불러왔습니다!`);
+        } else if (item.dataUrl) {
+          showModal(`🖼️ ${item.name}`, `<img src="${item.dataUrl}" alt="${esc(item.name)}" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;" />`, [
+            { label: '⬇️ 다운로드', cls: 'ca-btn ca-btn-primary', onClick: () => { triggerDownloadUrl(item.dataUrl, item.name); closeModal(); } },
+            { label: '닫기', cls: 'ca-btn ca-btn-outline', onClick: closeModal }
+          ]);
+        }
+      }
+
+      function deleteSavedFile(id) {
+        const savedList = load('saved_study_files_v1', []);
+        const next = (Array.isArray(savedList) ? savedList : []).filter(x => x.id !== id);
+        save('saved_study_files_v1', next);
+        st.roomDrawer = '';
+        toggleRoomDrawer('file');
+        showToast('파일을 삭제했습니다.');
       }
 
       function pickDay(d) {
@@ -8058,12 +8478,30 @@
         const n = load('notes', {});
         n[st.day] = $('ca-postit-note').value;
         save('notes', n);
-        showToast(`${st.day}일 귀여운 포스트잇이 부착되었습니다!`);
+        showToast(`${st.day}일 포스트잇이 부착되었습니다!`);
       }
       function saveFile(e) {
         const f = e.target.files?.[0]; if (!f) return;
-        const list = load('files', []); list.unshift(f.name); save('files', list);
-        toggleRoomDrawer('file');
+        const now = new Date();
+        const labelStamp = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        const reader = new FileReader();
+        if (f.type.startsWith('image/')) {
+          reader.onload = () => {
+            saveStudyFileRecord({ id: 'fn_' + Date.now(), name: f.name, kind: 'image', text: '', lines: [], dataUrl: String(reader.result || ''), savedAt: labelStamp });
+            st.roomDrawer = '';
+            toggleRoomDrawer('file');
+            showToast(`이미지 파일 [${f.name}]을 파일창에 저장했습니다!`);
+          };
+          reader.readAsDataURL(f);
+        } else {
+          reader.onload = () => {
+            saveStudyFileRecord({ id: 'fn_' + Date.now(), name: f.name, kind: 'text_note', text: String(reader.result || ''), lines: [], dataUrl: '', savedAt: labelStamp });
+            st.roomDrawer = '';
+            toggleRoomDrawer('file');
+            showToast(`파일 [${f.name}]을 파일창에 저장했습니다! 불러오기 버튼으로 열 수 있습니다.`);
+          };
+          reader.readAsText(f, 'utf-8');
+        }
       }
 
       function openInvite() { renderInvites(); showScreen('ca-screen-invite'); }
@@ -8116,13 +8554,50 @@
       }
 
       function openShop() {
-        const items = [
-          { name: '아메리카노·디저트 카페권', won: '4,500원', coins: 45, img: makeGiftPhotoData('#0284c7', '#1e3a8a', '☕', '카페 아메리카노권', '4,500원') },
-          { name: '편의점 모바일 금액권', won: '5,000원', coins: 50, img: makeGiftPhotoData('#059669', '#064e3b', '🏪', '편의점 상품권', '5,000원') },
-          { name: '베이커리 케이크·빵 상품권', won: '10,000원', coins: 100, img: makeGiftPhotoData('#d97706', '#92400e', '🥐', '베이커리 상품권', '10,000원') },
-          { name: '수제버거 풀세트 교환권', won: '12,000원', coins: 120, img: makeGiftPhotoData('#dc2626', '#7f1d1d', '🍔', '버거 세트권', '12,000원') },
-          { name: '프리미엄 커피·케이크 세트', won: '15,000원', coins: 150, img: makeGiftPhotoData('#78350f', '#451a03', '🍰', '카페 디저트세트', '15,000원') },
-          { name: '황금올리브 치킨+콜라 세트', won: '23,000원', coins: 230, img: makeGiftPhotoData('#ea580c', '#9a3412', '🍗', '치킨 외식상품권', '23,000원') }
+        const PHOTO_AMERICANO = 'https://secondcup.com/wp-content/uploads/2022/04/Flash-Cold-Brew.jpg';
+        const PHOTO_BURGER = 'https://media.istockphoto.com/id/523752799/photo/mcdonalds-fries-and-hamburger.jpg?s=612x612&w=0&k=20&c=Bil3SxII1XW0lHK_oNgT4OFNYIvSNt0v0zMVAaH1kzs=';
+        const PHOTO_ICECREAM = 'https://media.istockphoto.com/id/1413060909/photo/various-flavors-ice-cream-scoops-in-cups-with-berries-on-table.jpg?s=612x612&w=0&k=20&c=zTsA5myEduDPogAsr07FUsba4PasfnJMRLoj_mWgTUE=';
+        const PHOTO_CONV = 'https://rp-cms.imgix.net/wp-content/uploads/Korean-Convenience-Store-New-Thumbnail-scaled.jpg';
+        const PHOTO_BAKERY = 'https://media.istockphoto.com/id/629455902/photo/french-boulangerie-fresh-croissant-for-sale.jpg?s=612x612&w=0&k=20&c=ImE0C1nh-Nq_FROYD3IcbeC1GrvA2RUH1zzbKPOY2Lg=';
+        const PHOTO_CAKE = 'https://media.istockphoto.com/id/1327828405/photo/delicious-slice-of-cake.jpg?s=612x612&w=0&k=20&c=WZ8fyg1Yj2vsqab0Px5o1vVHUxGWJYix7kBkLFki5Ag=';
+        const PHOTO_BINGSU = 'https://lindagoeseast.com/wp-content/uploads/Best-Bingsu-in-Seoul-Korea.jpg';
+        const PHOTO_CHICKEN = 'https://imagecdn.dpon.gift/images/merchandises/BHC1%E1%84%92%E1%85%AE%E1%84%85%E1%85%A1%E1%84%8B%E1%85%B5%E1%84%83%E1%85%B3%E1%84%8E%E1%85%B5%E1%84%8F%E1%85%B5%E1%86%AB%E1%84%8F%E1%85%A9%E1%86%AF%E1%84%85%E1%85%A11.25L.jpg';
+
+        const groups = [
+          {
+            title: '☕ 카페 아메리카노 (스타벅스 · 이디야)',
+            items: [
+              { brand: '스타벅스', bColor: '#00704A', name: '스타벅스 아이스 아메리카노 T', won: '4,500원', coins: 4500, img: PHOTO_AMERICANO, fb: makeGiftPhotoData('#00704A', '#064e3b', '☕', '스타벅스 아메리카노', '4,500원') },
+              { brand: '이디야커피', bColor: '#1d4ed8', name: '이디야 아이스 아메리카노 L', won: '4,200원', coins: 4200, img: PHOTO_AMERICANO, fb: makeGiftPhotoData('#1d4ed8', '#1e3a8a', '☕', '이디야 아메리카노', '4,200원') }
+            ]
+          },
+          {
+            title: '🍔 4~5천원대 실속 브랜드 (맥도날드 · 배스킨 · GS25 · CU)',
+            items: [
+              { brand: '맥도날드', bColor: '#dc2626', name: '맥도날드 빅맥 단품 교환권', won: '4,900원', coins: 4900, img: PHOTO_BURGER, fb: makeGiftPhotoData('#dc2626', '#991b1b', '🍔', '맥도날드 버거권', '4,900원') },
+              { brand: '배스킨라빈스', bColor: '#db2777', name: '배스킨라빈스 더블주니어', won: '4,700원', coins: 4700, img: PHOTO_ICECREAM, fb: makeGiftPhotoData('#db2777', '#9d174d', '🍨', '배스킨라빈스 컵', '4,700원') },
+              { brand: 'GS25 편의점', bColor: '#0284c7', name: 'GS25 모바일 금액권 5천원', won: '5,000원', coins: 5000, img: PHOTO_CONV, fb: makeGiftPhotoData('#0284c7', '#0369a1', '🏪', 'GS25 5천원권', '5,000원') },
+              { brand: 'CU 편의점', bColor: '#7c3aed', name: 'CU 모바일 금액권 5천원', won: '5,000원', coins: 5000, img: PHOTO_CONV, fb: makeGiftPhotoData('#7c3aed', '#5b21b6', '🏪', 'CU 5천원권', '5,000원') }
+            ]
+          },
+          {
+            title: '🎁 5천원 이상 ~ 1만원 이하 브랜드별 모음',
+            items: [
+              { brand: '스타벅스', bColor: '#00704A', name: '스타벅스 아메리카노+케이크', won: '9,800원', coins: 9800, img: PHOTO_CAKE, fb: makeGiftPhotoData('#00704A', '#064e3b', '🍰', '스타벅스 세트', '9,800원') },
+              { brand: '이디야커피', bColor: '#1d4ed8', name: '이디야 커피+디저트 교환권', won: '8,500원', coins: 8500, img: PHOTO_CAKE, fb: makeGiftPhotoData('#1d4ed8', '#1e3a8a', '☕', '이디야 디저트권', '8,500원') },
+              { brand: '맥도날드', bColor: '#dc2626', name: '맥도날드 빅맥 라지세트', won: '7,900원', coins: 7900, img: PHOTO_BURGER, fb: makeGiftPhotoData('#dc2626', '#991b1b', '🍟', '맥도날드 세트', '7,900원') },
+              { brand: '배스킨라빈스', bColor: '#db2777', name: '배스킨라빈스 파인트 (3맛)', won: '9,800원', coins: 9800, img: PHOTO_ICECREAM, fb: makeGiftPhotoData('#db2777', '#9d174d', '🍨', '배스킨 파인트', '9,800원') },
+              { brand: 'GS25 · CU', bColor: '#059669', name: 'GS25·CU 편의점 만원 상품권', won: '10,000원', coins: 10000, img: PHOTO_CONV, fb: makeGiftPhotoData('#059669', '#064e3b', '🏪', '편의점 1만원권', '10,000원') },
+              { brand: '파리바게뜨', bColor: '#0f172a', name: '파리바게뜨 베이커리 1만원권', won: '10,000원', coins: 10000, img: PHOTO_BAKERY, fb: makeGiftPhotoData('#1e3a8a', '#0f172a', '🥐', '파리바게뜨 1만원', '10,000원') },
+              { brand: '설빙', bColor: '#d97706', name: '설빙 시그니처 빙수 교환권', won: '9,900원', coins: 9900, img: PHOTO_BINGSU, fb: makeGiftPhotoData('#d97706', '#92400e', '🍧', '설빙 빙수권', '9,900원') }
+            ]
+          },
+          {
+            title: '🍗 1만원 초과 프리미엄 외식',
+            items: [
+              { brand: 'BHC 치킨', bColor: '#ea580c', name: 'BHC 후라이드 치킨+콜라 1.25L', won: '23,000원', coins: 23000, img: PHOTO_CHICKEN, fb: makeGiftPhotoData('#ea580c', '#9a3412', '🍗', 'BHC 치킨+콜라', '23,000원') }
+            ]
+          }
         ];
 
         $('ca-admin-shop-bar').innerHTML = `
@@ -8137,13 +8612,24 @@
           </div>
         `;
 
-        $('ca-shop-grid').innerHTML = items.map(it => `
-          <div class="ca-shop-card">
-            <img class="ca-shop-photo" src="${it.img}" alt="${esc(it.name)}" />
-            <div style="font-weight:800;font-size:13.5px;">${esc(it.name)}</div>
-            <div class="ca-shop-won">정가 ${it.won}</div>
-            <div class="ca-shop-price">${it.coins} 코인</div>
-            <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyShop('${esc(it.name)} (${it.won})',${it.coins})">교환하기</button>
+        $('ca-shop-grid').style.display = 'block';
+        $('ca-shop-grid').innerHTML = groups.map(grp => `
+          <div style="margin-bottom:14px;">
+            <div style="font-size:13px;font-weight:900;color:#0b132b;margin-bottom:8px;padding:6px 10px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:8px;">${esc(grp.title)}</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+              ${grp.items.map(it => `
+                <div class="ca-shop-card">
+                  <div style="position:relative;">
+                    <img class="ca-shop-photo" src="${it.img}" alt="${esc(it.name)}" style="object-fit:cover;background:#f1f5f9;" onerror="this.onerror=null;this.src='${it.fb}';" />
+                    <span style="position:absolute;top:6px;left:6px;background:${it.bColor};color:#ffffff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">${esc(it.brand)}</span>
+                  </div>
+                  <div style="font-weight:800;font-size:12.5px;line-height:1.35;">${esc(it.name)}</div>
+                  <div class="ca-shop-won">정가 ${it.won}</div>
+                  <div class="ca-shop-price">${it.coins.toLocaleString()} 코인</div>
+                  <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyShop('${esc(it.name)} (${it.won})',${it.coins})">교환하기</button>
+                </div>
+              `).join('')}
+            </div>
           </div>
         `).join('');
         renderShopHistory();
@@ -8277,25 +8763,93 @@
               });
               return;
             } else if (type === 'jenga_pull') {
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(220, now);
-              osc.frequency.exponentialRampToValueAtTime(140, now + 0.11);
-              gain.gain.setValueAtTime(0.14, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-              osc.start(now); osc.stop(now + 0.12);
-            } else if (type === 'jenga_drop') {
-              // 나무 조각 와르르 떨어지는 다중 바운스 소리
-              [0, 0.06, 0.13, 0.21, 0.30, 0.40].forEach((delay, idx) => {
+              // 블록 뺄 때 '휙!' 바람소리 (필터 스윕 화이트 노이즈)
+              const dur = 0.24;
+              const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1);
+              const noise = ctx.createBufferSource();
+              noise.buffer = buf;
+              const bp = ctx.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.Q.setValueAtTime(2.6, now);
+              bp.frequency.setValueAtTime(340, now);
+              bp.frequency.exponentialRampToValueAtTime(2200, now + 0.09);
+              bp.frequency.exponentialRampToValueAtTime(480, now + dur);
+              const ng = ctx.createGain();
+              ng.gain.setValueAtTime(0.001, now);
+              ng.gain.linearRampToValueAtTime(0.28, now + 0.05);
+              ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+              noise.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+              noise.start(now); noise.stop(now + dur);
+              return;
+            } else if (type === 'jenga_stack_hit') {
+              // 블록 쌓일 때 묵직한 목재 착지음 + 볼링핀 부딪힘 공명음
+              const thud = ctx.createOscillator();
+              const tg = ctx.createGain();
+              thud.type = 'triangle';
+              thud.frequency.setValueAtTime(145, now);
+              thud.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+              tg.gain.setValueAtTime(0.24, now);
+              tg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+              thud.connect(tg); tg.connect(ctx.destination);
+              thud.start(now); thud.stop(now + 0.16);
+
+              [0.015, 0.055, 0.10].forEach((d, idx) => {
                 const o = ctx.createOscillator();
                 const g = ctx.createGain();
-                o.type = 'square';
-                o.frequency.setValueAtTime(280 - idx * 28, now + delay);
-                o.frequency.exponentialRampToValueAtTime(75, now + delay + 0.08);
-                g.gain.setValueAtTime(0.15, now + delay);
-                g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.085);
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(520 - idx * 85, now + d);
+                o.frequency.exponentialRampToValueAtTime(210, now + d + 0.08);
+                g.gain.setValueAtTime(0.14, now + d);
+                g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.085);
                 o.connect(g); g.connect(ctx.destination);
-                o.start(now + delay); o.stop(now + delay + 0.09);
+                o.start(now + d); o.stop(now + d + 0.09);
               });
+              return;
+            } else if (type === 'jenga_drop') {
+              // 무너질 때 볼링공이 핀을 쓰러뜨리는 묵직한 타격 + 연쇄 핀 산란 음향
+              const ball = ctx.createOscillator();
+              const bg = ctx.createGain();
+              ball.type = 'sine';
+              ball.frequency.setValueAtTime(105, now);
+              ball.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+              bg.gain.setValueAtTime(0.32, now);
+              bg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+              ball.connect(bg); bg.connect(ctx.destination);
+              ball.start(now); ball.stop(now + 0.31);
+
+              // 핀들이 연쇄적으로 쓰러지는 공명 타격음
+              const pinTimes = [0.02, 0.045, 0.075, 0.11, 0.145, 0.19, 0.24, 0.30, 0.37, 0.45, 0.54];
+              pinTimes.forEach((delay, idx) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = idx % 2 === 0 ? 'triangle' : 'square';
+                const fStart = 760 - (idx * 34) + ((idx % 3) * 75);
+                o.frequency.setValueAtTime(Math.max(180, fStart), now + delay);
+                o.frequency.exponentialRampToValueAtTime(125, now + delay + 0.11);
+                g.gain.setValueAtTime(Math.max(0.05, 0.18 - idx * 0.011), now + delay);
+                g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(now + delay); o.stop(now + delay + 0.125);
+              });
+
+              // 나무 핀 산란 노이즈 럼블
+              const rDur = 0.62;
+              const rBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * rDur), ctx.sampleRate);
+              const rData = rBuf.getChannelData(0);
+              for (let i = 0; i < rData.length; i++) rData[i] = (Math.random() * 2 - 1);
+              const rSrc = ctx.createBufferSource();
+              rSrc.buffer = rBuf;
+              const lp = ctx.createBiquadFilter();
+              lp.type = 'lowpass';
+              lp.frequency.setValueAtTime(1450, now);
+              lp.frequency.exponentialRampToValueAtTime(320, now + rDur);
+              const rgGain = ctx.createGain();
+              rgGain.gain.setValueAtTime(0.18, now);
+              rgGain.gain.exponentialRampToValueAtTime(0.001, now + rDur);
+              rSrc.connect(lp); lp.connect(rgGain); rgGain.connect(ctx.destination);
+              rSrc.start(now); rSrc.stop(now + rDur);
               return;
             } else if (type === 'train_chug') {
               // 칙칙폭폭 열차 소리
@@ -8811,11 +9365,9 @@
         const jengaSelTitle = isJengaBlockSelected
           ? `🧱 [기출${rg.pendingJengaBlockId + 1}] 블록 추출 문제 (${trialLabel})`
           : `📘 기출 보너스 미션 (${trialLabel} · ${esc(q.year)})`;
-        const showHeaderNextBtn = !(rg.mode === 'card' || rg.mode === 'jenga' || rg.mode === 'maze');
         d.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <span style="font-weight:800;color:#fde047;">${jengaSelTitle}</span>
-            ${showHeaderNextBtn ? `<button type="button" style="background:rgba(255,255,255,0.14);color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;" onclick="GosiApp.nextRealGameQuiz()">다음 문제 ▶</button>` : ''}
           </div>
           <div style="margin-bottom:6px;line-height:1.45;color:#f8fafc;">${esc(q.q)}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
@@ -8913,6 +9465,12 @@
           rightTxt = `⏱️ 남은시간: ${Math.ceil(rg.timeLeft)}초`;
         } else if (rg.mode === 'yut') {
           hud.style.display = 'none';
+          const guideEl = $('ca-yut-pick-guide');
+          if (guideEl) {
+            guideEl.textContent = (rg.yutPhase === 'turtle_choose' && rg.yutBoostPending)
+              ? '🔥 기출 정답 +2칸! 이동할 1·2·3번 거북이 또는 엎은말을 누르세요!'
+              : '🐢 출발·이동할 거북이 번호(1·2·3번) 또는 엎은말을 누르세요!';
+          }
           const throwBtn = $('ca-yut-throw-btn');
           const hasPendingBonus = rg.yutPendingSteps && rg.yutPendingSteps.length > 0;
           if (throwBtn) {
@@ -9193,18 +9751,16 @@
             }
             bonusMsg = '⭕ 정답! 시간 +12초 & 기출정답 짝 1쌍 자동 매칭!';
           } else if (rg.mode === 'yut') {
-            const activeTurtle = rg.turtleTeam.find(p => !p.finished);
-            if (activeTurtle) {
-              advanceYutPiece(activeTurtle, 4);
-              rg.turtleJump = 1;
-            }
-            rg.yutCenterBadge = '기출 +4칸!';
-            rg.yutCenterSub = '거북팀 보너스 전진';
-            rg.yutResultLabel = '🐢 기출 정답! 거북팀 +4칸 부스트!';
-            bonusMsg = '⭕ 정답! 거북팀 말 +4칸 즉시 전진!';
-            if (rg.turtleTeam.some(p => !p.eliminated) && rg.turtleTeam.every(p => p.finished)) {
-              settleRealGame(true, '기출 부스트로 거북팀이 토끼보다 먼저 전부 완주해 우승했습니다! (+1코인)', 1);
-            }
+            rg.yutPendingSteps = [{ short: '기출+2', name: '기출 부스트 (+2칸)', step: 2 }];
+            rg.yutPendingRes = rg.yutPendingSteps[0];
+            rg.yutPhase = 'turtle_choose';
+            rg.yutBoostPending = true;
+            rg.yutCenterBadge = '기출 +2칸!';
+            rg.yutCenterSub = '1·2·3번 거북이 또는 엎은말 선택!';
+            rg.yutResultLabel = '🐢 기출 정답! +2칸 이동할 1·2·3번 거북이 또는 엎은말을 선택하세요!';
+            bonusMsg = '⭕ 정답! 아래 1·2·3번 거북이 또는 엎은말 중 선택해 +2칸 이동하세요!';
+            updateGameHud();
+            showToast('⭕ 정답! +2칸 갈 거북이(1·2·3번) 또는 엎은말을 선택하세요!');
           } else if (rg.mode === 'maze') {
             rg.movesLeft += 2;
             bonusMsg = '⭕ 정답! 기출 연료 +2칸 충전 완료!';
@@ -9513,8 +10069,12 @@
           return;
         }
 
-        const extraTurn = Boolean(caughtBonus || rg.yutBonusTurn);
-        const yutMoBonusMsg = rg.yutBonusTurn ? `🎉 [${res.short}] 한 번 더 던지세요!` : '';
+        const isBoostMove = Boolean(rg.yutBoostPending);
+        rg.yutBoostPending = false;
+        const extraTurn = Boolean(caughtBonus || rg.yutBonusTurn || isBoostMove);
+        const yutMoBonusMsg = rg.yutBonusTurn
+          ? `🎉 [${res.short}] 한 번 더 던지세요!`
+          : (isBoostMove ? `🐢 기출 부스트 +2칸 이동 완료! 이어서 윷을 던지세요!` : '');
         rg.yutBonusTurn = false;
 
         rg.selectedTurtleId = null;
@@ -10384,7 +10944,7 @@
               delete b.targetStackY;
               if (!b.settleThud) {
                 b.settleThud = true;
-                SoundFX.play('wood');
+                SoundFX.play('jenga_stack_hit');
                 rg.wobbleVel += (Math.random() - 0.5) * 0.5;
               }
             }
@@ -10397,7 +10957,7 @@
             dropShiftY = -(1 - easeOut) * 115;
             if (b.dropProg >= 1 && !b.dropLanded) {
               b.dropLanded = true;
-              SoundFX.play('wood');
+              SoundFX.play('jenga_stack_hit');
               rg.wobbleVel += (Math.random() - 0.5) * 1.2;
             }
           }
@@ -10412,10 +10972,23 @@
           const x0 = bx - blockW / 2;
           const y0 = by - blockH;
 
-          // 3D 윗면 (광택 하이라이트)
+          const woodPalettes = [
+            { top1: '#f3dfc1', top2: '#d9b583', front1: '#e6c594', front2: '#c99b63', side1: '#a87843', side2: '#7c5329', grain: 'rgba(120, 68, 24, 0.24)' },
+            { top1: '#eed5b0', top2: '#cfa56e', front1: '#dfb882', front2: '#be8c52', side1: '#9d6c37', side2: '#6e471e', grain: 'rgba(105, 56, 18, 0.25)' },
+            { top1: '#f7e6cb', top2: '#dec092', front1: '#edd0a3', front2: '#d0a570', side1: '#b2834e', side2: '#855b2f', grain: 'rgba(130, 76, 28, 0.22)' },
+            { top1: '#e8caa0', top2: '#c5975f', front1: '#d8ad76', front2: '#b68147', side1: '#94622e', side2: '#663f18', grain: 'rgba(96, 48, 14, 0.26)' }
+          ];
+          const wp = woodPalettes[(b.id + b.layer) % woodPalettes.length];
+          const isSelBlock = rg.pendingJengaBlockId === b.id;
+
+          // 하단 접촉 그림자 (쌓인 블록 사이 틈새 음영)
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.fillRect(x0 + 1, y0 + blockH - 0.5, blockW, 2.2);
+
+          // 3D 윗면 (실제 원목 결)
           const topGrad = ctx.createLinearGradient(x0, y0, x0 + depthX, y0 + depthY);
-          topGrad.addColorStop(0, b.layer % 2 === 0 ? '#fef3c7' : '#fde68a');
-          topGrad.addColorStop(1, '#f59e0b');
+          topGrad.addColorStop(0, isSelBlock ? '#bae6fd' : (b.isPenaltyTop ? '#fecaca' : wp.top1));
+          topGrad.addColorStop(1, isSelBlock ? '#38bdf8' : (b.isPenaltyTop ? '#f87171' : wp.top2));
           ctx.fillStyle = topGrad;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
@@ -10424,14 +10997,35 @@
           ctx.lineTo(x0 + blockW, y0);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = '#78350f';
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = isSelBlock ? 'rgba(2,132,199,0.22)' : wp.grain;
+          ctx.lineWidth = 0.85;
+          for (let g = 0.22; g <= 0.82; g += 0.28) {
+            ctx.beginPath();
+            ctx.moveTo(x0 + depthX * g, y0 + depthY * g);
+            ctx.bezierCurveTo(
+              x0 + blockW * 0.35 + depthX * g, y0 + depthY * g + (g % 0.5 ? 1.5 : -1.5),
+              x0 + blockW * 0.7 + depthX * g, y0 + depthY * g - 1.2,
+              x0 + blockW + depthX * g, y0 + depthY * g
+            );
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.strokeStyle = '#5c3412';
           ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + depthX, y0 + depthY);
+          ctx.lineTo(x0 + blockW + depthX, y0 + depthY);
+          ctx.lineTo(x0 + blockW, y0);
+          ctx.closePath();
           ctx.stroke();
 
-          // 3D 우측면 (깊은 입체 음영)
+          // 3D 우측면 (절단 단면 나이테 곡선)
           const sideGrad = ctx.createLinearGradient(x0 + blockW, y0, x0 + blockW + depthX, y0 + blockH + depthY);
-          sideGrad.addColorStop(0, '#b45309');
-          sideGrad.addColorStop(1, '#652b0c');
+          sideGrad.addColorStop(0, isSelBlock ? '#0284c7' : (b.isPenaltyTop ? '#dc2626' : wp.side1));
+          sideGrad.addColorStop(1, isSelBlock ? '#0369a1' : (b.isPenaltyTop ? '#991b1b' : wp.side2));
           ctx.fillStyle = sideGrad;
           ctx.beginPath();
           ctx.moveTo(x0 + blockW, y0);
@@ -10440,36 +11034,72 @@
           ctx.lineTo(x0 + blockW, y0 + blockH);
           ctx.closePath();
           ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(69, 26, 3, 0.32)';
+          ctx.lineWidth = 0.8;
+          const ringCx = x0 + blockW + depthX * 0.55;
+          const ringCy = y0 + blockH * 0.6 + depthY * 0.5;
+          [4, 8, 12, 16].forEach(rad => {
+            ctx.beginPath();
+            ctx.arc(ringCx, ringCy, rad * towerScale, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+          ctx.restore();
+          ctx.strokeStyle = '#4a280d';
           ctx.stroke();
 
-          // 3D 정면 (나뭇결 + 베벨 · 선택 블록/오답 추가 블록 구분)
-          const isSelBlock = rg.pendingJengaBlockId === b.id;
+          // 3D 정면 (실제 원목 나뭇결 + 옹이 + 모따기 베벨)
           const frontGrad = ctx.createLinearGradient(x0, y0, x0, y0 + blockH);
           if (isSelBlock) {
             frontGrad.addColorStop(0, '#7dd3fc');
             frontGrad.addColorStop(1, '#0284c7');
           } else if (b.isPenaltyTop) {
             frontGrad.addColorStop(0, '#fca5a5');
-            frontGrad.addColorStop(1, '#dc2626');
+            frontGrad.addColorStop(1, '#b91c1c');
           } else {
-            frontGrad.addColorStop(0, b.layer % 2 === 0 ? '#fbbf24' : '#f59e0b');
-            frontGrad.addColorStop(1, b.layer % 2 === 0 ? '#d97706' : '#b45309');
+            frontGrad.addColorStop(0, wp.front1);
+            frontGrad.addColorStop(1, wp.front2);
           }
           ctx.fillStyle = frontGrad;
           ctx.fillRect(x0, y0, blockW, blockH);
-          ctx.strokeStyle = isSelBlock ? '#fde047' : '#78350f';
-          ctx.lineWidth = isSelBlock ? 2.4 : 1;
+
+          // 정면 나뭇결 및 옹이 무늬 클리핑
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0, y0, blockW, blockH);
+          ctx.clip();
+          ctx.strokeStyle = isSelBlock ? 'rgba(255,255,255,0.28)' : wp.grain;
+          ctx.lineWidth = 0.9;
+          [0.22, 0.45, 0.68, 0.86].forEach((ry, idx) => {
+            const yy = y0 + blockH * ry;
+            const wave = ((b.id + idx) % 2 === 0 ? 1.8 : -1.8);
+            ctx.beginPath();
+            ctx.moveTo(x0, yy);
+            ctx.bezierCurveTo(x0 + blockW * 0.33, yy + wave, x0 + blockW * 0.66, yy - wave, x0 + blockW, yy + wave * 0.5);
+            ctx.stroke();
+          });
+          if (b.id % 3 === 1 && !isSelBlock) {
+            ctx.fillStyle = 'rgba(110, 58, 18, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(x0 + blockW * 0.78, y0 + blockH * 0.32, 4.2 * towerScale, 2.1 * towerScale, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 모따기 테두리 및 상단 베벨 하이라이트
+          ctx.strokeStyle = isSelBlock ? '#fde047' : '#5c3412';
+          ctx.lineWidth = isSelBlock ? 2.4 : 1.05;
           ctx.strokeRect(x0, y0, blockW, blockH);
           ctx.lineWidth = 1;
 
-          // 윗모서리 광택선
-          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.strokeStyle = 'rgba(255, 250, 240, 0.58)';
           ctx.beginPath();
-          ctx.moveTo(x0 + 1, y0 + 1.5);
-          ctx.lineTo(x0 + blockW - 1, y0 + 1.5);
+          ctx.moveTo(x0 + 1.2, y0 + 1.3);
+          ctx.lineTo(x0 + blockW - 1.2, y0 + 1.3);
           ctx.stroke();
 
-          ctx.fillStyle = '#451a03';
+          ctx.fillStyle = b.isPenaltyTop ? '#fff5f5' : '#3e2109';
           ctx.font = '900 10px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -10758,8 +11388,8 @@
         openRanking, sendChat, openComm, setCommView,
         syncVoteDraft, addVoteDraftOpt, removeVoteDraftOpt, createCustomVote, castCustomVote, deleteCustomVote,
         addPost, startEditPost, cancelEditPost, saveEditPost, deletePost, addReply,
-        openMyRoom, toggleRoomDrawer, pickDay, saveNotebook, savePostit, saveFile,
-        doOgongwan, toggleOgongwanCal, renderOgongwanCalendar, changeOgongwanMonth, selectOgongwanDay, setMyRoomPage, stepMyRoomPage, saveOgongwanNote, toggleGraphTool, rotateGraphTool, toggleGraphDraw, clearGraphLines, addCozyItem, moveSelectedCozy, resizeSelectedCozy, flipSelectedCozy, removeSelectedCozy, setCozyTheme, setCozyWallpaper, resetCozyRoom, confirmDeleteAccount,
+        openMyRoom, toggleRoomDrawer, pickDay, saveNotebook, savePostit, saveFile, loadSavedFileToRoom, deleteSavedFile,
+        doOgongwan, toggleOgongwanCal, renderOgongwanCalendar, changeOgongwanMonth, selectOgongwanDay, setMyRoomPage, stepMyRoomPage, saveOgongwanNote, exportGraphNoteTo, toggleGraphTool, rotateGraphTool, toggleGraphDraw, toggleGraphErase, clearGraphLines, addCozyItem, moveSelectedCozy, resizeSelectedCozy, flipSelectedCozy, removeSelectedCozy, setCozyTheme, setCozyWallpaper, resetCozyRoom, confirmDeleteAccount,
         openInvite, addInvite, approveInv, openShop, openShopAdminTest, runAdminShopTest, buyShop,
         openGames, selectRealGame, stopRealGame, playYutTurn, chooseYutAction, setYutMoveMode, selectYutTurtle, stepMaze, toggleGameQuiz, solveRealGameQuiz, nextRealGameQuiz, toggleAdminPaywallTest, resetGameTrialForTest,
         askAi, toggleAi
