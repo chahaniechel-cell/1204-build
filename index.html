@@ -497,22 +497,43 @@
     }
     #ca-screen-myroom .ca-main { padding-top: 10px; }
     .ca-graph-tools { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .ca-graph-ruler-bar {
-      display: none; height: 22px; margin-bottom: 8px; border-radius: 6px;
+    .ca-graph-draw-canvas {
+      position: absolute; left: 0; top: 52px; width: 100%; height: calc(100% - 52px);
+      z-index: 4; pointer-events: none; touch-action: none;
+    }
+    .ca-graph-draw-canvas.active { pointer-events: auto; cursor: crosshair; }
+    .ca-graph-float-ruler {
+      display: none; position: absolute; z-index: 8; cursor: grab; user-select: none; touch-action: none;
+      transform-origin: center center;
+    }
+    .ca-graph-float-ruler:active { cursor: grabbing; }
+    .ca-graph-float-ruler.show { display: block; }
+    .ca-graph-scale-float {
+      width: 250px; height: 46px; border-radius: 8px;
       background:
-        repeating-linear-gradient(90deg, rgba(30, 50, 100, 0.35) 0px, rgba(30, 50, 100, 0.35) 1px, transparent 1px, transparent 10px),
-        rgba(254, 249, 195, 0.65);
-      border: 1px solid rgba(202, 138, 4, 0.35);
-      font-size: 9px; font-weight: 800; color: #713f12;
-      align-items: flex-end; justify-content: space-between; padding: 0 6px 2px;
-      position: relative; z-index: 2;
+        repeating-linear-gradient(90deg, rgba(30, 58, 138, 0.48) 0px, rgba(30, 58, 138, 0.48) 1px, transparent 1px, transparent 10px),
+        rgba(254, 249, 195, 0.84);
+      border: 1.8px solid #ca8a04;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+      padding: 4px 8px;
     }
-    .ca-graph-ruler-bar.show { display: flex; }
-    .ca-graph-triangle-guide {
-      display: none; position: absolute; right: 12px; bottom: 12px; width: 92px; height: 92px;
-      pointer-events: none; opacity: 0.28; z-index: 1;
+    .ca-graph-scale-ticks {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      font-size: 9.5px; font-weight: 900; color: #713f12; pointer-events: none; margin-top: 2px;
     }
-    .ca-graph-triangle-guide.show { display: block; }
+    .ca-graph-triangle-float {
+      width: 164px; height: 164px;
+      filter: drop-shadow(0 6px 14px rgba(30, 58, 138, 0.18));
+    }
+    .ca-ruler-mini-ctrl {
+      position: absolute; top: -10px; right: -8px; display: flex; gap: 3px; z-index: 10;
+    }
+    .ca-ruler-mini-btn {
+      width: 22px; height: 22px; border-radius: 999px; border: 1px solid #cbd5e1;
+      background: #ffffff; color: #0f172a; font-size: 11px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.14); padding: 0;
+    }
     .ca-graph-textarea {
       position: relative; z-index: 2;
       width: 100%; min-height: 580px; border: none; background: transparent;
@@ -1028,22 +1049,44 @@
           <div id="ca-ogongwan-cal-grid" class="ca-cal-grid" style="margin-bottom:0;"></div>
         </div>
 
-        <div class="ca-graph-sheet" style="margin-bottom:14px;">
+        <div id="ca-graph-sheet" class="ca-graph-sheet" style="margin-bottom:14px;">
           <div class="ca-graph-head">
             <span style="font-size:13px;font-weight:900;color:#0b132b;">📝 오공완 모눈종이 연습장</span>
             <div class="ca-graph-tools">
-              <button type="button" id="ca-btn-triangle" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('triangle')" title="삼각자 가이드">📐 삼각자</button>
-              <button type="button" id="ca-btn-scale" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('scale')" title="스케일자 가이드">📏 스케일자</button>
+              <button type="button" id="ca-btn-triangle" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('triangle')" title="삼각자 꺼내기/숨기기">📐 삼각자</button>
+              <button type="button" id="ca-btn-scale" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphTool('scale')" title="스케일자 꺼내기/숨기기">📏 스케일자</button>
+              <button type="button" id="ca-btn-draw" class="ca-room-ico-btn" onclick="GosiApp.toggleGraphDraw()" title="줄 긋기 모드">✏️ 줄긋기</button>
+              <button type="button" class="ca-room-ico-btn" onclick="GosiApp.clearGraphLines()" title="그린 선 지우기">🧹 지우기</button>
               <button type="button" class="ca-room-ico-btn" style="background:#fef9c3;border-color:#facc15;" onclick="GosiApp.saveOgongwanNote()">💾 필기 저장</button>
             </div>
           </div>
-          <div id="ca-graph-scale-bar" class="ca-graph-ruler-bar">
-            <span>0</span><span>1cm</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10cm</span>
+
+          <canvas id="ca-graph-draw-canvas" class="ca-graph-draw-canvas"></canvas>
+
+          <div id="ca-graph-scale-float" class="ca-graph-float-ruler ca-graph-scale-float" data-ruler="scale">
+            <div class="ca-ruler-mini-ctrl">
+              <button type="button" class="ca-ruler-mini-btn" onclick="event.stopPropagation();GosiApp.rotateGraphTool('scale')" title="15도 회전">↻</button>
+              <button type="button" class="ca-ruler-mini-btn" onclick="event.stopPropagation();GosiApp.toggleGraphTool('scale')" title="닫기">✕</button>
+            </div>
+            <div class="ca-graph-scale-ticks">
+              <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5cm</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+            </div>
+            <div style="font-size:9px;font-weight:800;color:#92400e;text-align:center;margin-top:8px;pointer-events:none;">드래그 이동 · ↻ 회전 · 가장자리 줄 긋기</div>
           </div>
-          <svg id="ca-graph-triangle-svg" class="ca-graph-triangle-guide" viewBox="0 0 100 100" aria-hidden="true">
-            <polygon points="8,92 92,92 8,8" fill="#93c5fd" stroke="#1e3a8a" stroke-width="2.5"/>
-            <polygon points="22,78 60,78 22,40" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.5"/>
-          </svg>
+
+          <div id="ca-graph-triangle-float" class="ca-graph-float-ruler ca-graph-triangle-float" data-ruler="triangle">
+            <div class="ca-ruler-mini-ctrl" style="top:-6px;right:auto;left:-6px;">
+              <button type="button" class="ca-ruler-mini-btn" onclick="event.stopPropagation();GosiApp.rotateGraphTool('triangle')" title="15도 회전">↻</button>
+              <button type="button" class="ca-ruler-mini-btn" onclick="event.stopPropagation();GosiApp.toggleGraphTool('triangle')" title="닫기">✕</button>
+            </div>
+            <svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;pointer-events:none;">
+              <polygon points="6,94 94,94 6,6" fill="rgba(147, 197, 253, 0.56)" stroke="#1e3a8a" stroke-width="2.2"/>
+              <polygon points="22,78 60,78 22,40" fill="rgba(255, 255, 255, 0.72)" stroke="#1e3a8a" stroke-width="1.4"/>
+              <text x="12" y="89" fill="#1e3a8a" font-size="7" font-weight="900">90°</text>
+              <text x="72" y="90" fill="#1e3a8a" font-size="6.5" font-weight="900">45°</text>
+            </svg>
+          </div>
+
           <textarea id="ca-ogongwan-pad" class="ca-graph-textarea" placeholder="오늘 공부한 공식, 도형, 핵심 요약을 모눈종이 연습장에 자유롭게 필기해 보세요..."></textarea>
         </div>
       </div>
@@ -7653,27 +7696,272 @@
         window.scrollTo(0, 0);
       }
 
+      const graphToolState = {
+        scale: { show: false, x: 40, y: 240, deg: 0, w: 250, h: 46 },
+        triangle: { show: false, x: 80, y: 180, deg: 0, w: 164, h: 164 },
+        drawOn: false,
+        lines: [],
+        initialized: false
+      };
+
+      function syncGraphCanvasSize() {
+        const sheet = $('ca-graph-sheet');
+        const canvas = $('ca-graph-draw-canvas');
+        if (!sheet || !canvas) return;
+        const w = Math.max(240, sheet.clientWidth || 320);
+        const h = Math.max(400, (sheet.clientHeight || 640) - 52);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          redrawGraphLines();
+        }
+      }
+
+      function redrawGraphLines(previewLine) {
+        const canvas = $('ca-graph-draw-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const drawSeg = (seg, isPreview) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
+          ctx.strokeStyle = isPreview ? 'rgba(37, 99, 235, 0.65)' : '#1d4ed8';
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          if (isPreview) ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.restore();
+        };
+        graphToolState.lines.forEach(s => drawSeg(s, false));
+        if (previewLine) drawSeg(previewLine, true);
+      }
+
+      function getActiveRulerEdgesInCanvasSpace() {
+        const edges = [];
+        const addRotatedEdge = (cx, cy, deg, ax, ay, bx, by) => {
+          const rad = (deg * Math.PI) / 180;
+          const cos = Math.cos(rad), sin = Math.sin(rad);
+          const rot = (px, py) => ({
+            x: cx + (px - cx) * cos - (py - cy) * sin,
+            y: cy + (px - cx) * sin + (py - cy) * cos
+          });
+          const p1 = rot(ax, ay);
+          const p2 = rot(bx, by);
+          edges.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+        };
+        if (graphToolState.scale.show) {
+          const s = graphToolState.scale;
+          const cy = (s.y - 52) + s.h / 2;
+          const cx = s.x + s.w / 2;
+          addRotatedEdge(cx, cy, s.deg, s.x, s.y - 52, s.x + s.w, s.y - 52);
+          addRotatedEdge(cx, cy, s.deg, s.x, s.y - 52 + s.h, s.x + s.w, s.y - 52 + s.h);
+        }
+        if (graphToolState.triangle.show) {
+          const t = graphToolState.triangle;
+          const cy = (t.y - 52) + t.h / 2;
+          const cx = t.x + t.w / 2;
+          const x0 = t.x + t.w * 0.06, x1 = t.x + t.w * 0.94;
+          const y0 = (t.y - 52) + t.h * 0.06, y1 = (t.y - 52) + t.h * 0.94;
+          addRotatedEdge(cx, cy, t.deg, x0, y1, x1, y1);
+          addRotatedEdge(cx, cy, t.deg, x0, y0, x0, y1);
+          addRotatedEdge(cx, cy, t.deg, x0, y0, x1, y1);
+        }
+        return edges;
+      }
+
+      function snapPointToNearestRulerEdge(x, y) {
+        const edges = getActiveRulerEdgesInCanvasSpace();
+        let best = null;
+        let bestDist = 26;
+        for (const e of edges) {
+          const dx = e.x2 - e.x1, dy = e.y2 - e.y1;
+          const len2 = dx * dx + dy * dy;
+          if (!len2) continue;
+          const t = ((x - e.x1) * dx + (y - e.y1) * dy) / len2;
+          const projX = e.x1 + t * dx;
+          const projY = e.y1 + t * dy;
+          const clampedT = Math.max(-0.08, Math.min(1.08, t));
+          const cx = e.x1 + clampedT * dx;
+          const cy = e.y1 + clampedT * dy;
+          const dist = Math.hypot(x - cx, y - cy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = { edge: e, x: projX, y: projY };
+          }
+        }
+        return best;
+      }
+
+      function applyRulerTransform(tool) {
+        const stR = graphToolState[tool];
+        const el = $(tool === 'scale' ? 'ca-graph-scale-float' : 'ca-graph-triangle-float');
+        if (!el || !stR) return;
+        el.style.left = `${Math.round(stR.x)}px`;
+        el.style.top = `${Math.round(stR.y)}px`;
+        el.style.transform = `rotate(${stR.deg}deg)`;
+      }
+
+      function initGraphInteractiveTools() {
+        if (graphToolState.initialized) return;
+        graphToolState.initialized = true;
+        try {
+          const savedLines = load('ogongwan_canvas_lines_v1', []);
+          if (Array.isArray(savedLines)) graphToolState.lines = savedLines;
+        } catch (e) {}
+
+        const sheet = $('ca-graph-sheet');
+        const canvas = $('ca-graph-draw-canvas');
+        if (!sheet || !canvas) return;
+
+        ['scale', 'triangle'].forEach(tool => {
+          const el = $(tool === 'scale' ? 'ca-graph-scale-float' : 'ca-graph-triangle-float');
+          if (!el) return;
+          const onStart = (ev) => {
+            if (ev.target && ev.target.closest && ev.target.closest('.ca-ruler-mini-btn')) return;
+            ev.preventDefault();
+            const pt = ev.touches ? ev.touches[0] : ev;
+            const startX = pt.clientX, startY = pt.clientY;
+            const origX = graphToolState[tool].x, origY = graphToolState[tool].y;
+            const onMove = (mv) => {
+              const mp = mv.touches ? mv.touches[0] : mv;
+              const maxW = Math.max(40, (sheet.clientWidth || 320) - graphToolState[tool].w * 0.5);
+              const maxH = Math.max(80, (sheet.clientHeight || 640) - graphToolState[tool].h * 0.5);
+              graphToolState[tool].x = Math.max(-20, Math.min(maxW, origX + (mp.clientX - startX)));
+              graphToolState[tool].y = Math.max(46, Math.min(maxH, origY + (mp.clientY - startY)));
+              applyRulerTransform(tool);
+            };
+            const onEnd = () => {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onEnd);
+              window.removeEventListener('touchmove', onMove);
+              window.removeEventListener('touchend', onEnd);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
+          };
+          el.addEventListener('mousedown', onStart);
+          el.addEventListener('touchstart', onStart, { passive: false });
+        });
+
+        let drawing = false;
+        let activeEdge = null;
+        let pStart = { x: 0, y: 0 };
+        let pCurr = { x: 0, y: 0 };
+
+        const getCanvasPt = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const pt = ev.touches ? ev.touches[0] : ev;
+          return {
+            x: Math.max(0, Math.min(canvas.width, pt.clientX - rect.left)),
+            y: Math.max(0, Math.min(canvas.height, pt.clientY - rect.top))
+          };
+        };
+
+        const startDraw = (ev) => {
+          if (!graphToolState.drawOn) return;
+          ev.preventDefault();
+          syncGraphCanvasSize();
+          const raw = getCanvasPt(ev);
+          const snap = snapPointToNearestRulerEdge(raw.x, raw.y);
+          drawing = true;
+          activeEdge = snap ? snap.edge : null;
+          pStart = snap ? { x: snap.x, y: snap.y } : raw;
+          pCurr = { ...pStart };
+          redrawGraphLines({ x1: pStart.x, y1: pStart.y, x2: pCurr.x, y2: pCurr.y });
+        };
+
+        const moveDraw = (ev) => {
+          if (!drawing) return;
+          ev.preventDefault();
+          const raw = getCanvasPt(ev);
+          if (activeEdge) {
+            const dx = activeEdge.x2 - activeEdge.x1, dy = activeEdge.y2 - activeEdge.y1;
+            const len2 = dx * dx + dy * dy || 1;
+            const t = ((raw.x - activeEdge.x1) * dx + (raw.y - activeEdge.y1) * dy) / len2;
+            pCurr = { x: activeEdge.x1 + t * dx, y: activeEdge.y1 + t * dy };
+          } else {
+            pCurr = raw;
+          }
+          redrawGraphLines({ x1: pStart.x, y1: pStart.y, x2: pCurr.x, y2: pCurr.y });
+        };
+
+        const endDraw = () => {
+          if (!drawing) return;
+          drawing = false;
+          if (Math.hypot(pCurr.x - pStart.x, pCurr.y - pStart.y) >= 4) {
+            graphToolState.lines.push({
+              x1: Math.round(pStart.x), y1: Math.round(pStart.y),
+              x2: Math.round(pCurr.x), y2: Math.round(pCurr.y)
+            });
+          }
+          activeEdge = null;
+          redrawGraphLines();
+        };
+
+        canvas.addEventListener('mousedown', startDraw);
+        window.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        window.addEventListener('touchmove', moveDraw, { passive: false });
+        window.addEventListener('touchend', endDraw);
+      }
+
       function saveOgongwanNote() {
         const val = $('ca-ogongwan-pad')?.value || '';
         save('ogongwan_note', val);
-        showToast('오공완 모눈종이 필기가 저장되었습니다!');
+        save('ogongwan_canvas_lines_v1', graphToolState.lines || []);
+        showToast('오공완 모눈종이 필기와 선 그리기가 저장되었습니다!');
+      }
+
+      function toggleGraphDraw(forceState) {
+        initGraphInteractiveTools();
+        syncGraphCanvasSize();
+        graphToolState.drawOn = typeof forceState === 'boolean' ? forceState : !graphToolState.drawOn;
+        const canvas = $('ca-graph-draw-canvas');
+        const btn = $('ca-btn-draw');
+        if (canvas) canvas.classList.toggle('active', graphToolState.drawOn);
+        if (btn) btn.classList.toggle('active', graphToolState.drawOn);
+      }
+
+      function clearGraphLines() {
+        initGraphInteractiveTools();
+        graphToolState.lines = [];
+        save('ogongwan_canvas_lines_v1', []);
+        redrawGraphLines();
+        showToast('모눈종이 위에 그린 선을 모두 지웠습니다.');
+      }
+
+      function rotateGraphTool(tool) {
+        if (!graphToolState[tool]) return;
+        graphToolState[tool].deg = (graphToolState[tool].deg + 15) % 360;
+        applyRulerTransform(tool);
       }
 
       function toggleGraphTool(tool) {
-        if (tool === 'scale') {
-          const bar = $('ca-graph-scale-bar');
-          const btn = $('ca-btn-scale');
-          if (bar) {
-            const on = bar.classList.toggle('show');
-            if (btn) btn.classList.toggle('active', on);
+        initGraphInteractiveTools();
+        syncGraphCanvasSize();
+        const sheet = $('ca-graph-sheet');
+        const sw = sheet?.clientWidth || 320;
+        const sh = sheet?.clientHeight || 620;
+
+        if (tool === 'scale' || tool === 'triangle') {
+          const stR = graphToolState[tool];
+          const el = $(tool === 'scale' ? 'ca-graph-scale-float' : 'ca-graph-triangle-float');
+          const btn = $(tool === 'scale' ? 'ca-btn-scale' : 'ca-btn-triangle');
+          stR.show = !stR.show;
+          if (stR.show) {
+            stR.x = Math.max(8, Math.round((sw - stR.w) / 2));
+            stR.y = Math.max(66, Math.round((sh - stR.h) / 2));
+            applyRulerTransform(tool);
+            if (!graphToolState.drawOn) toggleGraphDraw(true);
           }
-        } else if (tool === 'triangle') {
-          const svg = $('ca-graph-triangle-svg');
-          const btn = $('ca-btn-triangle');
-          if (svg) {
-            const on = svg.classList.toggle('show');
-            if (btn) btn.classList.toggle('active', on);
-          }
+          if (el) el.classList.toggle('show', stR.show);
+          if (btn) btn.classList.toggle('active', stR.show);
         }
       }
 
@@ -7714,6 +8002,7 @@
         syncOgongwanUI();
         renderCozyRoom();
         setMyRoomPage(1);
+        setTimeout(() => { initGraphInteractiveTools(); syncGraphCanvasSize(); redrawGraphLines(); }, 60);
         showScreen('ca-screen-myroom');
       }
 
@@ -10470,7 +10759,7 @@
         syncVoteDraft, addVoteDraftOpt, removeVoteDraftOpt, createCustomVote, castCustomVote, deleteCustomVote,
         addPost, startEditPost, cancelEditPost, saveEditPost, deletePost, addReply,
         openMyRoom, toggleRoomDrawer, pickDay, saveNotebook, savePostit, saveFile,
-        doOgongwan, toggleOgongwanCal, renderOgongwanCalendar, changeOgongwanMonth, selectOgongwanDay, setMyRoomPage, stepMyRoomPage, saveOgongwanNote, toggleGraphTool, addCozyItem, moveSelectedCozy, resizeSelectedCozy, flipSelectedCozy, removeSelectedCozy, setCozyTheme, setCozyWallpaper, resetCozyRoom, confirmDeleteAccount,
+        doOgongwan, toggleOgongwanCal, renderOgongwanCalendar, changeOgongwanMonth, selectOgongwanDay, setMyRoomPage, stepMyRoomPage, saveOgongwanNote, toggleGraphTool, rotateGraphTool, toggleGraphDraw, clearGraphLines, addCozyItem, moveSelectedCozy, resizeSelectedCozy, flipSelectedCozy, removeSelectedCozy, setCozyTheme, setCozyWallpaper, resetCozyRoom, confirmDeleteAccount,
         openInvite, addInvite, approveInv, openShop, openShopAdminTest, runAdminShopTest, buyShop,
         openGames, selectRealGame, stopRealGame, playYutTurn, chooseYutAction, setYutMoveMode, selectYutTurtle, stepMaze, toggleGameQuiz, solveRealGameQuiz, nextRealGameQuiz, toggleAdminPaywallTest, resetGameTrialForTest,
         askAi, toggleAi
@@ -10480,7 +10769,9 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          if (reg && typeof reg.update === 'function') reg.update();
+        }).catch(() => {});
       });
     }
   </script>
