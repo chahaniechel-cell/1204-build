@@ -1002,9 +1002,26 @@
   <!-- PWA Builder Integration -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1B2A4A">
+<style>
+  /* 인앱결제 비활성화 모드일 때 결제 UI를 화면과 레이아웃에서 완전히 제거 */
+  body.iap-disabled .iap-only {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
+<script>
+  // [설정 스위치] 
+  // 12월 무료 출시 시: false
+  // 1월 사업자 등록 후 인앱결제 오픈 시: true
+  const ENABLE_IAP = false;
 
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!ENABLE_IAP) {
+      document.body.classList.add("iap-disabled");
+    }
+  });
+</script>
   <section id="ca-screen-login" class="ca-screen active">
     <div class="ca-login-box">
       <div class="ca-logo-wrap">
