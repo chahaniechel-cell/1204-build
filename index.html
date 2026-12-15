@@ -7099,15 +7099,15 @@
               ` : `
                 <div class="ca-plan-grid" style="margin:6px 0 0;">
                   <div class="ca-plan-card">
-                    <div style="font-weight:800;font-size:12.5px;">월간 이용권</div>
-                    <div style="font-size:16px;font-weight:900;color:var(--ca-accent);margin:4px 0;">5,500원</div>
-                    <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('월간 5,500원', 'settings')">월간 구독</button>
-                  </div>
-                  <div class="ca-plan-card">
-                    <div style="font-weight:800;font-size:12.5px;">연간(10% 할인)</div>
-                    <div style="font-size:16px;font-weight:900;color:#b45309;margin:4px 0;">59,400원</div>
-                    <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('연간 59,400원', 'settings')">연간 구독</button>
-                  </div>
+                               ${ENABLE_IAP ? `
+              <div class="ca-plan-card"><div style="font-weight:800;">월간 이용권</div><div style="font-size:17px;font-weight:900;color:var(--ca-accent);margin:6px 0;">5,500원</div><button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('월간 5,500원', '${resumeFnStr}')">월간 가입</button></div>
+              <div class="ca-plan-card"><div style="font-weight:800;">연간(10% 할인)</div><div style="font-size:17px;font-weight:900;color:#b45309;margin:6px 0;">59,400원</div><button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('연간 59,400원', '${resumeFnStr}')">연간 가입</button></div>
+              ` : `
+              <div class="ca-plan-card" style="grid-column:span 2;background:#eff6ff;border-color:#93c5fd;">
+                <div style="font-weight:900;color:#1e3a8a;margin-bottom:4px;">🎉 정식 오픈 기념 무료 체험 기간</div>
+                <div style="font-size:12px;color:#334155;line-height:1.5;">현재 오픈 기념으로 별도 결제 없이 학습 기능을 이용하실 수 있습니다.</div>
+              </div>
+              `}
                 </div>
               `}
             </div>
